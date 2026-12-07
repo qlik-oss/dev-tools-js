@@ -1,5 +1,11 @@
 # @qlik/oxfmt-config
 
+## 0.2.9
+
+### Patch Changes
+
+- 6daab57: chore: update npm dependencies
+
 ## 0.2.8
 
 ### Patch Changes
