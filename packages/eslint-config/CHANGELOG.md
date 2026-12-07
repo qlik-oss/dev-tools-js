@@ -1,5 +1,11 @@
 # @qlik/eslint-config
 
+## 2.1.14
+
+### Patch Changes
+
+- 6daab57: chore: update npm dependencies
+
 ## 2.1.13
 
 ### Patch Changes
