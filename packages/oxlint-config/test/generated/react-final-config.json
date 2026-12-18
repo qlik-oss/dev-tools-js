@@ -9,6 +9,12 @@
   },
   "globals": {},
   "ignorePatterns": [],
+  "jsPlugins": [
+    {
+      "name": "qlik",
+      "specifier": "<package-root>/src/plugins/fetch.js"
+    }
+  ],
   "options": {
     "typeAware": true,
     "typeCheck": true
@@ -26,7 +32,8 @@
       "globals": null,
       "plugins": null,
       "rules": {
-        "no-console": "allow"
+        "no-console": "allow",
+        "qlik/no-native-fetch": "allow"
       }
     },
     {
@@ -404,6 +411,7 @@
     "prefer-spread": "deny",
     "prefer-template": "deny",
     "preserve-caught-error": "deny",
+    "qlik/no-native-fetch": "warn",
     "radix": "deny",
     "react/capitalized-calls": "deny",
     "react/error-boundaries": "deny",
