@@ -50,10 +50,12 @@ export default defineConfig({
 
 Use project-local overrides only for extra repo-specific test rules. `oxlint` does not support `overrides[].extends`, so adding `jest` or `vitest` at the root is the supported way to compose these presets.
 
+Browser presets warn on calls to native `fetch`, including `window.fetch`, `self.fetch`, and `globalThis.fetch`. Use `fetchResource` from `@qlik/api` for web resources, or `@qlik/api/rest` for Qlik REST endpoints. The Node presets and CommonJS tooling files do not apply this policy.
+
 ## Design Principles
 
 - Prefer native oxlint rules and built-in oxlint plugins.
-- Do not use JS plugins in the shared config. Add project-local JS plugins only for gaps that are genuinely important to that project.
+- Prefer native rules to JS plugins. The browser presets use a small JS plugin for the fetch policy, which requires a separate warning severity from the native global restrictions.
 - Preserve oxlint's default native plugin set (`unicorn`, `typescript`, `oxc`) when enabling `import`, `jest`, `react`, or `vitest`.
 - Use oxlint categories for broad bug-finding intent, then list only rules that differ from defaults or represent explicit Qlik policy.
 - Prefer modern code rules over legacy compatibility rules.

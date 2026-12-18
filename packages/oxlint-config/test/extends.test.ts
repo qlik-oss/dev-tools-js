@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import qlik, { recommended } from "../src/index.js";
 
-const presetNames = ["recommended", "react", "jest", "vitest", "esm"] as const;
+const presetNames = ["recommended", "esbrowser", "react", "jest", "vitest", "esm", "cjs"] as const;
 const testFiles = [
   "**/__test{,s}__/**/*.{js,jsx,ts,tsx}",
   "**/{test{,s},mock{,s}}/**/*.{js,jsx,ts,tsx}",
@@ -22,6 +22,7 @@ type TestOxlintConfig = Omit<OxlintConfig, "extends"> & {
 type OxlintDiagnostic = {
   code: string;
   severity: string;
+  message: string;
 };
 
 type OxlintLintResult = {
@@ -221,6 +222,76 @@ describe("preset extension resolution", () => {
     );
 
     expect(getDiagnostics(result)).toContain("eslint(no-restricted-properties):error");
+  });
+
+  it.each(["recommended", "esbrowser", "react"] as const)(
+    "warns about native fetch in the %s browser preset",
+    async (preset) => {
+      const result = await lintWithPresets(
+        [preset],
+        "src/native-fetch.js",
+        ["fetch('/api');", "window.fetch('/api');", "self.fetch('/api');", "globalThis['fetch']('/api');"].join("\n"),
+      );
+      const warnings = result.diagnostics.filter((diagnostic) => diagnostic.code === "qlik(no-native-fetch)");
+
+      expect(warnings).toHaveLength(4);
+      expect(warnings.every((diagnostic) => diagnostic.severity === "warning")).toBe(true);
+      expect(warnings[0].message).toContain("fetchResource from @qlik/api");
+      expect(warnings[0].message).toContain("@qlik/api/rest");
+    },
+  );
+
+  it("does not warn for local fetch functions or unrelated methods", async () => {
+    const result = await lintWithPresets(
+      ["recommended", "react"],
+      "src/local-fetch.js",
+      [
+        "function local(fetch, window) { fetch('/api'); window.fetch('/api'); }",
+        "const client = { fetch() {} };",
+        "client.fetch();",
+        "local(client.fetch, client);",
+      ].join("\n"),
+    );
+
+    expect(getDiagnostics(result)).not.toContain("qlik(no-native-fetch):warning");
+  });
+
+  it("warns in TypeScript while retaining existing restricted-global errors", async () => {
+    const result = await lintWithPresets(
+      ["recommended", "react", "vitest"],
+      "src/native-fetch.ts",
+      "fetch('/api');\nisFinite(1);\n",
+    );
+
+    expect(getDiagnostics(result)).toContain("qlik(no-native-fetch):warning");
+    expect(getDiagnostics(result)).toContain("eslint(no-restricted-globals):error");
+  });
+
+  it("allows Qlik API alternatives", async () => {
+    const result = await lintWithPresets(
+      ["recommended"],
+      "src/qlik-fetch.js",
+      [
+        "import { fetchResource } from '@qlik/api';",
+        "import * as rest from '@qlik/api/rest';",
+        "fetchResource('/resource');",
+        "rest.get('/api');",
+      ].join("\n"),
+    );
+
+    expect(getDiagnostics(result)).not.toContain("qlik(no-native-fetch):warning");
+  });
+
+  it.each(["esm", "cjs"] as const)("does not restrict native fetch in the %s Node preset", async (preset) => {
+    const result = await lintWithPresets([preset], "src/server.js", "fetch('/api');\n");
+
+    expect(getDiagnostics(result)).not.toContain("qlik(no-native-fetch):warning");
+  });
+
+  it("does not warn about fetch in CommonJS tooling files", async () => {
+    const result = await lintWithPresets(["recommended", "react"], "tool.config.cjs", "fetch('/api');\n");
+
+    expect(getDiagnostics(result)).not.toContain("qlik(no-native-fetch):warning");
   });
 
   it.each([

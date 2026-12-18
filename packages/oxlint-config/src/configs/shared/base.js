@@ -1,4 +1,5 @@
 // @ts-check
+import { fileURLToPath } from "node:url";
 import recommendedRules from "./default-rules/recommended.js";
 import { basePlugins } from "./plugins.js";
 import { jsFilesTypeAwareOff } from "./type-aware-rules.js";
@@ -39,9 +40,13 @@ const typedLinting = {
 const baseBrowserConfig = {
   ...typedLinting,
   plugins: basePlugins,
+  jsPlugins: [{ name: "qlik", specifier: fileURLToPath(new URL("../../plugins/fetch.js", import.meta.url)) }],
   env: browserEnv,
   categories,
-  rules: recommendedRules,
+  rules: {
+    ...recommendedRules,
+    "qlik/no-native-fetch": "warn",
+  },
 };
 
 /** @type {import("oxlint").OxlintConfig} */
@@ -72,9 +77,26 @@ const commonjsOverride = {
 };
 
 /** @type {NonNullable<import("oxlint").OxlintConfig["overrides"]>[number]} */
+const browserCommonjsOverride = {
+  ...commonjsOverride,
+  rules: {
+    ...commonjsOverride.rules,
+    "qlik/no-native-fetch": "off",
+  },
+};
+
+/** @type {NonNullable<import("oxlint").OxlintConfig["overrides"]>[number]} */
 const esmOverride = {
   files: ["**/*.{mjs,mts}"],
   env: nodeEnv,
 };
 
-export { baseBrowserConfig, baseNodeConfig, baseCommonjsConfig, commonjsOverride, esmOverride, jsFilesTypeAwareOff };
+export {
+  baseBrowserConfig,
+  baseNodeConfig,
+  baseCommonjsConfig,
+  browserCommonjsOverride,
+  commonjsOverride,
+  esmOverride,
+  jsFilesTypeAwareOff,
+};
