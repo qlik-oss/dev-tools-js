@@ -1,5 +1,11 @@
 # @qlik/oxlint-config
 
+## 0.8.11
+
+### Patch Changes
+
+- 401da20: chore: update npm dependencies
+
 ## 0.8.10
 
 ### Patch Changes
