@@ -18,6 +18,7 @@ import qlik from "../src/index.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const generatedDir = path.resolve(__dirname, "generated");
+const packageRoot = path.resolve(__dirname, "..");
 
 await fs.mkdir(generatedDir, { recursive: true });
 
@@ -62,6 +63,11 @@ await Promise.all(
 
     // Pretty-print the JSON with sorted keys for stable diffs
     const parsed = JSON.parse(resolved);
+    for (const plugin of parsed.jsPlugins ?? []) {
+      if (typeof plugin.specifier === "string" && plugin.specifier.startsWith(`${packageRoot}${path.sep}`)) {
+        plugin.specifier = `<package-root>/${path.relative(packageRoot, plugin.specifier).split(path.sep).join("/")}`;
+      }
+    }
     const sorted = sortKeys(parsed);
     const pretty = JSON.stringify(sorted, null, 2);
 
